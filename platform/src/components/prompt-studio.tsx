@@ -25,11 +25,12 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [videoModel, setVideoModel] = useState("gen4.5");
-  const [generationMode, setGenerationMode] = useState<"simulation" | "runway" | "magic-hour" | "dreamina">("simulation");
+  const [generationMode, setGenerationMode] = useState<"simulation" | "runway" | "magic-hour" | "dreamina" | "viggle">("simulation");
   const [runwayConfirmed, setRunwayConfirmed] = useState(false);
   const [magicHourConfirmed, setMagicHourConfirmed] = useState(false);
   const [dreaminaConfirmed, setDreaminaConfirmed] = useState(false);
-  const [generationProvider, setGenerationProvider] = useState<"runway" | "magic-hour" | "simulation" | "dreamina">("simulation");
+  const [viggleConfirmed, setViggleConfirmed] = useState(false);
+  const [generationProvider, setGenerationProvider] = useState<"runway" | "magic-hour" | "simulation" | "dreamina" | "viggle">("simulation");
   const [isSimulation, setIsSimulation] = useState(false);
   const [generationId, setGenerationId] = useState("");
   const [generationStatus, setGenerationStatus] = useState("");
@@ -72,6 +73,11 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
       return;
     }
 
+    if (generationMode === "viggle" && !viggleConfirmed) {
+      setGenerationError("Confirmez la facturation Viggle avant de lancer la génération.");
+      return;
+    }
+
     if (generationMode === "magic-hour" && !magicHourConfirmed) {
       setGenerationError("Confirmez explicitement le coût estimé avant de lancer Magic Hour.");
       return;
@@ -85,10 +91,11 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
     try {
       const isMagicHour = generationMode === "magic-hour";
       const isDreamina = generationMode === "dreamina";
-      const response = await fetch(isMagicHour ? "/api/providers/magic-hour/generate" : isDreamina ? "/api/providers/dreamina/generate" : "/api/generations", {
+      const isViggle = generationMode === "viggle";
+      const response = await fetch(isMagicHour ? "/api/providers/magic-hour/generate" : isDreamina ? "/api/providers/dreamina/generate" : isViggle ? "/api/providers/viggle/generate" : "/api/generations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(isMagicHour ? { prompt, ratio, confirmCredits: magicHourConfirmed } : isDreamina ? { prompt, ratio, duration: Number(duration), confirmCredits: dreaminaConfirmed } : { prompt, model: videoModel, ratio, duration: Number(duration), mode: generationMode })
+        body: JSON.stringify(isMagicHour ? { prompt, ratio, confirmCredits: magicHourConfirmed } : isDreamina ? { prompt, ratio, duration: Number(duration), confirmCredits: dreaminaConfirmed } : isViggle ? { prompt, duration: Number(duration), confirmCredits: viggleConfirmed } : { prompt, model: videoModel, ratio, duration: Number(duration), mode: generationMode })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Impossible de lancer la génération.");
@@ -107,7 +114,7 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
     if (!generationId) return;
     setGenerationError("");
     try {
-      const response = await fetch(generationProvider === "magic-hour" ? `/api/providers/magic-hour/projects/${generationId}` : generationProvider === "dreamina" ? `/api/providers/dreamina/projects/${generationId}` : `/api/generations/${generationId}`, { cache: "no-store" });
+      const response = await fetch(generationProvider === "magic-hour" ? `/api/providers/magic-hour/projects/${generationId}` : generationProvider === "dreamina" ? `/api/providers/dreamina/projects/${generationId}` : generationProvider === "viggle" ? `/api/providers/viggle/projects/${generationId}` : `/api/generations/${generationId}`, { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Impossible de récupérer le statut.");
       setGenerationStatus(data.generation.status);
@@ -197,10 +204,11 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
           <div className={styles.videoLaunch}>
             <label>
               <span className={styles.fieldLabel}>Mode de génération</span>
-              <select value={generationMode} onChange={(event) => { setGenerationMode(event.target.value as "simulation" | "runway" | "magic-hour" | "dreamina"); setRunwayConfirmed(false); setMagicHourConfirmed(false); setDreaminaConfirmed(false); setGenerationError(""); }}>
+              <select value={generationMode} onChange={(event) => { setGenerationMode(event.target.value as "simulation" | "runway" | "magic-hour" | "dreamina" | "viggle"); setRunwayConfirmed(false); setMagicHourConfirmed(false); setDreaminaConfirmed(false); setViggleConfirmed(false); setGenerationError(""); }}>
                 <option value="simulation">Simulation · gratuit</option>
                 <option value="magic-hour">Magic Hour · LTX-2.5 · 5 s · 480p</option>
                 <option value="dreamina">Dreamina · Seedance 2.6</option>
+                <option value="viggle">Viggle H3 · vidéo avec audio</option>
                 <option value="runway" disabled={!runwayEnabled}>Runway · {runwayEnabled ? "crédits requis" : "temporairement indisponible"}</option>
               </select>
             </label>
@@ -212,6 +220,12 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
                 <option value="veo3.1_fast">Veo 3.1 Fast</option>
               </select>
             </label>}
+            {generationMode === "viggle" && (
+              <label className={styles.runwayConsent}>
+                <input type="checkbox" checked={viggleConfirmed} onChange={(event) => setViggleConfirmed(event.target.checked)} />
+                <span>Je confirme la génération Viggle H3. Le tarif dépend de la durée et de la qualité ; l’API utilise des crédits payants.</span>
+              </label>
+            )}
             {generationMode === "dreamina" && (
               <label className={styles.runwayConsent}>
                 <input type="checkbox" checked={dreaminaConfirmed} onChange={(event) => setDreaminaConfirmed(event.target.checked)} />
@@ -230,8 +244,8 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
                 <span>Je confirme que cette génération peut consommer des crédits Runway.</span>
               </label>
             )}
-            <button className={styles.generate} type="button" onClick={startVideoGeneration} disabled={generationLoading || prompt.trim().length === 0 || prompt.trim().length > 2000 || (generationMode === "runway" && (!runwayEnabled || !runwayConfirmed)) || (generationMode === "magic-hour" && !magicHourConfirmed) || (generationMode === "dreamina" && !dreaminaConfirmed)}>
-              {generationLoading ? "Traitement..." : generationMode === "simulation" ? "Tester sans crédits" : generationMode === "magic-hour" ? "Lancer avec Magic Hour" : generationMode === "dreamina" ? "Lancer avec Dreamina" : "Lancer la génération vidéo"}
+            <button className={styles.generate} type="button" onClick={startVideoGeneration} disabled={generationLoading || prompt.trim().length === 0 || prompt.trim().length > 2000 || (generationMode === "runway" && (!runwayEnabled || !runwayConfirmed)) || (generationMode === "magic-hour" && !magicHourConfirmed) || (generationMode === "dreamina" && !dreaminaConfirmed) || (generationMode === "viggle" && !viggleConfirmed)}>
+              {generationLoading ? "Traitement..." : generationMode === "simulation" ? "Tester sans crédits" : generationMode === "magic-hour" ? "Lancer avec Magic Hour" : generationMode === "dreamina" ? "Lancer avec Dreamina" : generationMode === "viggle" ? "Lancer avec Viggle" : "Lancer la génération vidéo"}
             </button>
           </div>
           {prompt.trim().length > 2000 && <p className={styles.error}>Prompt trop long (2 000 caractères maximum).</p>}
