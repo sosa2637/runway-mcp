@@ -34,10 +34,10 @@ export default function HomePage() {
           <div className={styles.artScene}>
             <div className={styles.sun} />
             <div className={styles.horizon} />
-            <div className={styles.arch archOne} />
-            <div className={styles.arch archTwo} />
-            <div className={styles.orbit orbitOne} />
-            <div className={styles.orbit orbitTwo} />
+            <div className={`${styles.arch} ${styles.archOne}`} />
+            <div className={`${styles.arch} ${styles.archTwo}`} />
+            <div className={`${styles.orbit} ${styles.orbitOne}`} />
+            <div className={`${styles.orbit} ${styles.orbitTwo}`} />
             <div className={styles.sceneGrain} />
             <div className={styles.playMark}>↗</div>
           </div>
