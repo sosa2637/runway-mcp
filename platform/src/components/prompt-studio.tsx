@@ -14,7 +14,7 @@ const styleLabels: Record<PromptStyle, string> = {
   "3d": "Animation 3D"
 };
 
-export default function PromptStudio() {
+export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?: boolean }) {
   const [idea, setIdea] = useState("");
   const [style, setStyle] = useState<PromptStyle>("cinematic");
   const [ratio, setRatio] = useState("16:9");
@@ -59,7 +59,7 @@ export default function PromptStudio() {
       setGenerationError("Le prompt doit contenir au maximum 1 000 caractères pour Runway.");
       return;
     }
-    if (generationMode === "runway" && !runwayConfirmed) {
+    if (generationMode === "runway" && (!runwayEnabled || !runwayConfirmed)) {
       setGenerationError("Confirmez l’utilisation de crédits Runway avant de lancer la génération.");
       return;
     }
@@ -177,30 +177,30 @@ export default function PromptStudio() {
             <button type="button" onClick={copyPrompt}>{copied ? "Copié ✓" : "Copier le prompt"}</button>
           </div>
           <textarea aria-label="Prompt optimisé modifiable" value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={10} />
-          <p>Vous pouvez modifier ce prompt avant de l’utiliser. Vérifiez qu’il ne dépasse pas 1 000 caractères pour Runway.</p>
+          <p>Vous pouvez modifier ce prompt avant de l’utiliser. La génération réelle est momentanément suspendue ; le mode simulation reste disponible.</p>
           <div className={styles.videoLaunch}>
             <label>
               <span className={styles.fieldLabel}>Mode de génération</span>
               <select value={generationMode} onChange={(event) => { setGenerationMode(event.target.value as "simulation" | "runway"); setRunwayConfirmed(false); setGenerationError(""); }}>
                 <option value="simulation">Simulation · gratuit</option>
-                <option value="runway">Runway · crédits requis</option>
+                <option value="runway" disabled={!runwayEnabled}>Runway · {runwayEnabled ? "crédits requis" : "temporairement indisponible"}</option>
               </select>
             </label>
-            <label>
+            {runwayEnabled && <label>
               <span className={styles.fieldLabel}>Moteur vidéo</span>
               <select value={videoModel} onChange={(event) => setVideoModel(event.target.value)}>
                 <option value="gen4.5">Runway Gen-4.5</option>
                 <option value="veo3.1">Veo 3.1</option>
                 <option value="veo3.1_fast">Veo 3.1 Fast</option>
               </select>
-            </label>
-            {generationMode === "runway" && (
+            </label>}
+            {generationMode === "runway" && runwayEnabled && (
               <label className={styles.runwayConsent}>
                 <input type="checkbox" checked={runwayConfirmed} onChange={(event) => setRunwayConfirmed(event.target.checked)} />
                 <span>Je confirme que cette génération peut consommer des crédits Runway.</span>
               </label>
             )}
-            <button className={styles.generate} type="button" onClick={startVideoGeneration} disabled={generationLoading || prompt.trim().length === 0 || prompt.trim().length > 1000 || (generationMode === "runway" && !runwayConfirmed)}>
+            <button className={styles.generate} type="button" onClick={startVideoGeneration} disabled={generationLoading || prompt.trim().length === 0 || prompt.trim().length > 1000 || (generationMode === "runway" && (!runwayEnabled || !runwayConfirmed))}>
               {generationLoading ? "Traitement..." : generationMode === "simulation" ? "Tester sans crédits" : "Lancer la génération vidéo"}
             </button>
           </div>
