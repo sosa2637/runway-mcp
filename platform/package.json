@@ -19,7 +19,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "sass": "^1.93.0",
-    "magic-hour": "^1.0.0"
+    "magic-hour": "^0.101.3"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
