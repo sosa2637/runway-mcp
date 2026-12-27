@@ -7,8 +7,8 @@ export default function HomePage() {
       <div className={styles.ambient} aria-hidden="true" />
       <nav className={styles.nav}>
         <Link className={styles.brand} href="/">
-          <span className={styles.brandMark}>V</span>
-          <span>FRAME<span className={styles.brandLight}>/AI</span></span>
+          <span className={styles.brandMark}>✳</span>
+          <span>AI VIDEO <span className={styles.brandLight}>STUDIO</span></span>
         </Link>
         <div className={styles.navCenter}><span className={styles.liveDot} /> STUDIO CRÉATIF IA</div>
         <div className={styles.navActions}>
@@ -60,7 +60,7 @@ export default function HomePage() {
       </section>
 
       <section className={styles.finalCta}><span className={styles.kicker}>VOTRE PROCHAINE SCÈNE COMMENCE ICI</span><h2>Et si votre prochaine idée<br /><em>devenait inoubliable ?</em></h2><Link className={styles.primary} href="/sign-up">Créer mon espace <span>↗</span></Link></section>
-      <footer className={styles.footer}><Link className={styles.brand} href="/"><span className={styles.brandMark}>V</span><span>FRAME<span className={styles.brandLight}>/AI</span></span></Link><span>UNE NOUVELLE FAÇON DE CRÉER.</span><span>© 2026 FRAME/AI</span></footer>
+      <footer className={styles.footer}><Link className={styles.brand} href="/"><span className={styles.brandMark}>✳</span><span>AI VIDEO <span className={styles.brandLight}>STUDIO</span></span></Link><span>UNE NOUVELLE FAÇON DE CRÉER.</span><span>© 2026 AI VIDEO PLATFORM</span></footer>
     </main>
   );
 }
