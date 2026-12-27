@@ -1,0 +1,10 @@
+{
+  "name": "runway-mcp",
+  "version": "1.2.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "api/mcp.js",
+  "engines": {
+    "node": "24.x"
+  }
+}
