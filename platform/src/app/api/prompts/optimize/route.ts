@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   const apiKey = process.env.GOOGLE_AI_API_KEY;
   if (!apiKey) {
     return NextResponse.json({
-      error: "Le générateur IA n’est pas encore configuré. Ajoutez GOOGLE_AI_API_KEY dans les variables d’environnement Vercel."
+      error: "Le générateur IA n’est pas encore configuré. Ajoutez GOOGLE_AI_API_KEY dans les variables d’environnement."
     }, { status: 503 });
   }
 
@@ -53,7 +53,7 @@ User concept:
 ${idea}`;
 
   try {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -61,7 +61,7 @@ ${idea}`;
       },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: instructions }] }],
-        generationConfig: { temperature: 0.7, maxOutputTokens: 1200 }
+        generationConfig: { maxOutputTokens: 1200 }
       }),
       signal: AbortSignal.timeout(30000)
     });
