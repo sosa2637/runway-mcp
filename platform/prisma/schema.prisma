@@ -12,6 +12,50 @@ enum UserRole {
   ADMIN
 }
 
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+}
+
+enum CreditTransactionType {
+  SIGNUP_BONUS
+  PURCHASE
+  SUBSCRIPTION_GRANT
+  RESERVE
+  CAPTURE
+  RELEASE
+  REFUND
+  ADMIN_ADJUSTMENT
+}
+
+enum ReservationStatus {
+  RESERVED
+  CAPTURED
+  RELEASED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+enum BetaAccessStatus {
+  INVITED
+  ACTIVE
+  REVOKED
+}
+
 enum GenerationStatus {
   QUEUED
   PROCESSING
@@ -32,6 +76,10 @@ model User {
   sessions      Session[]
   accounts      Account[]
   generations   GenerationJob[]
+  wallet        CreditWallet?
+  subscriptions Subscription[]
+  payments      Payment[]
+  betaAccess    BetaAccess?
 }
 
 model Session {
@@ -102,6 +150,8 @@ model ProviderModel {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  pricingRules PricingRule[]
+
   @@unique([providerId, modelKey])
 }
 
@@ -136,8 +186,182 @@ model GenerationJob {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   completedAt     DateTime?
+  creditReservation CreditReservation?
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@unique([providerKey, providerTaskId])
+}
+
+
+model CreditWallet {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  availableCredits  Int      @default(0)
+  reservedCredits   Int      @default(0)
+  transactions      CreditTransaction[]
+  reservations      CreditReservation[]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model CreditTransaction {
+  id             String                @id @default(cuid())
+  walletId       String
+  wallet         CreditWallet          @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  type           CreditTransactionType
+  availableDelta Int                   @default(0)
+  reservedDelta  Int                   @default(0)
+  description    String?
+  idempotencyKey String                @unique
+  referenceType  String?
+  referenceId    String?
+  createdAt      DateTime              @default(now())
+
+  @@index([walletId, createdAt])
+  @@index([referenceType, referenceId])
+}
+
+model CreditReservation {
+  id               String            @id @default(cuid())
+  walletId         String
+  wallet           CreditWallet      @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  generationJobId  String            @unique
+  generationJob    GenerationJob     @relation(fields: [generationJobId], references: [id], onDelete: Restrict)
+  credits          Int
+  status           ReservationStatus @default(RESERVED)
+  estimatedCostUsd Decimal?          @db.Decimal(18, 6)
+  actualCostUsd    Decimal?          @db.Decimal(18, 6)
+  createdAt        DateTime          @default(now())
+  settledAt        DateTime?
+
+  @@index([walletId, status])
+}
+
+model Plan {
+  id              String         @id @default(cuid())
+  key             String         @unique
+  name            String
+  description     String?
+  includedCredits Int
+  isActive        Boolean        @default(true)
+  prices          PlanPrice[]
+  subscriptions   Subscription[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model PlanPrice {
+  id              String          @id @default(cuid())
+  planId          String
+  plan            Plan            @relation(fields: [planId], references: [id], onDelete: Cascade)
+  currency        String
+  amount          Int
+  interval        BillingInterval
+  providerPriceId String?
+  active          Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+
+  @@unique([planId, currency, interval])
+}
+
+model Subscription {
+  id                       String             @id @default(cuid())
+  userId                   String
+  user                     User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  planId                   String
+  plan                     Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+  status                   SubscriptionStatus @default(PENDING)
+  interval                 BillingInterval
+  currency                 String
+  amount                   Int
+  provider                 String
+  providerCustomerId       String?
+  providerSubscriptionId   String?            @unique
+  currentPeriodStart       DateTime?
+  currentPeriodEnd         DateTime?
+  cancelAtPeriodEnd        Boolean            @default(false)
+  payments                 Payment[]
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
+
+  @@index([userId, status])
+}
+
+model CreditPack {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  name      String
+  credits   Int
+  amount    Int
+  currency  String
+  active    Boolean  @default(true)
+  payments  Payment[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Payment {
+  id                String         @id @default(cuid())
+  userId            String
+  user              User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  subscriptionId    String?
+  subscription      Subscription?  @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  creditPackId      String?
+  creditPack        CreditPack?    @relation(fields: [creditPackId], references: [id], onDelete: SetNull)
+  provider          String
+  providerReference String?        @unique
+  idempotencyKey    String         @unique
+  amount            Int
+  currency          String
+  status            PaymentStatus  @default(PENDING)
+  creditsGranted    Int            @default(0)
+  metadata          Json?
+  paidAt            DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  provider    String
+  eventId     String
+  eventType   String
+  processedAt DateTime?
+  payload     Json
+  createdAt   DateTime @default(now())
+
+  @@unique([provider, eventId])
+}
+
+model PricingRule {
+  id              String        @id @default(cuid())
+  providerModelId String
+  providerModel   ProviderModel @relation(fields: [providerModelId], references: [id], onDelete: Restrict)
+  durationSeconds Int
+  resolution      String
+  currency        String        @default("USD")
+  estimatedCost   Decimal       @db.Decimal(18, 6)
+  creditPrice     Int
+  marginPercent   Decimal       @db.Decimal(5, 2)
+  active          Boolean       @default(true)
+  effectiveFrom   DateTime      @default(now())
+  effectiveUntil  DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([providerModelId, active])
+}
+
+model BetaAccess {
+  id          String           @id @default(cuid())
+  userId      String           @unique
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      BetaAccessStatus @default(INVITED)
+  invitedAt   DateTime         @default(now())
+  activatedAt DateTime?
 }

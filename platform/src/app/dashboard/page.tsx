@@ -4,6 +4,7 @@ import Link from "next/link";
 import { auth } from "@/lib/auth";
 import PromptStudio from "@/components/prompt-studio";
 import GenerationHistory from "@/components/generation-history";
+import ProviderStatus from "@/components/provider-status";
 import styles from "./dashboard.module.scss";
 
 export default async function DashboardPage() {
@@ -19,6 +20,7 @@ export default async function DashboardPage() {
       <div className={styles.status}><span /> STUDIO DISPONIBLE · SESSION SÉCURISÉE</div>
       <PromptStudio runwayEnabled={process.env.RUNWAY_GENERATION_ENABLED === "true"} />
       <GenerationHistory />
+      <ProviderStatus />
     </section>
   </main>;
 }
