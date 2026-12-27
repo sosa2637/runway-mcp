@@ -27,7 +27,8 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
   const [videoModel, setVideoModel] = useState("gen4.5");
   const [generationMode, setGenerationMode] = useState<"simulation" | "runway" | "magic-hour" | "dreamina">("simulation");
   const [runwayConfirmed, setRunwayConfirmed] = useState(false);
-  const [magicHourConfirmed, setMagicHourConfirmed] = useState(false);\n  const [dreaminaConfirmed, setDreaminaConfirmed] = useState(false);
+  const [magicHourConfirmed, setMagicHourConfirmed] = useState(false);
+  const [dreaminaConfirmed, setDreaminaConfirmed] = useState(false);
   const [generationProvider, setGenerationProvider] = useState<"runway" | "magic-hour" | "simulation" | "dreamina">("simulation");
   const [isSimulation, setIsSimulation] = useState(false);
   const [generationId, setGenerationId] = useState("");
@@ -57,8 +58,8 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
   }
 
   async function startVideoGeneration() {
-    if (!prompt || prompt.trim().length > 1000) {
-      setGenerationError("Le prompt doit contenir au maximum 1 000 caractères pour Runway.");
+    if (!prompt || prompt.trim().length > 2000) {
+      setGenerationError("Le prompt doit contenir au maximum 2 000 caractères.");
       return;
     }
     if (generationMode === "runway" && (!runwayEnabled || !runwayConfirmed)) {
@@ -66,7 +67,12 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
       return;
     }
 
-    if (generationMode === "dreamina" && !dreaminaConfirmed) {\n      setGenerationError("Confirmez que BytePlus peut facturer cette génération Seedance.");\n      return;\n    }\n\n    if (generationMode === "magic-hour" && !magicHourConfirmed) {
+    if (generationMode === "dreamina" && !dreaminaConfirmed) {
+      setGenerationError("Confirmez que BytePlus peut facturer cette génération Seedance.");
+      return;
+    }
+
+    if (generationMode === "magic-hour" && !magicHourConfirmed) {
       setGenerationError("Confirmez explicitement le coût estimé avant de lancer Magic Hour.");
       return;
     }
@@ -78,7 +84,8 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
     setIsSimulation(generationMode === "simulation");
     try {
       const isMagicHour = generationMode === "magic-hour";
-      const response = await fetch(isMagicHour ? "/api/providers/magic-hour/generate" : "/api/generations", {
+      const isDreamina = generationMode === "dreamina";
+      const response = await fetch(isMagicHour ? "/api/providers/magic-hour/generate" : isDreamina ? "/api/providers/dreamina/generate" : "/api/generations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(isMagicHour ? { prompt, ratio, confirmCredits: magicHourConfirmed } : isDreamina ? { prompt, ratio, duration: Number(duration), confirmCredits: dreaminaConfirmed } : { prompt, model: videoModel, ratio, duration: Number(duration), mode: generationMode })
@@ -192,7 +199,8 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
               <span className={styles.fieldLabel}>Mode de génération</span>
               <select value={generationMode} onChange={(event) => { setGenerationMode(event.target.value as "simulation" | "runway" | "magic-hour" | "dreamina"); setRunwayConfirmed(false); setMagicHourConfirmed(false); setDreaminaConfirmed(false); setGenerationError(""); }}>
                 <option value="simulation">Simulation · gratuit</option>
-                <option value="magic-hour">Magic Hour · LTX-2.5 · 5 s · 480p</option>\n                <option value="dreamina">Dreamina · Seedance 2.6</option>
+                <option value="magic-hour">Magic Hour · LTX-2.5 · 5 s · 480p</option>
+                <option value="dreamina">Dreamina · Seedance 2.6</option>
                 <option value="runway" disabled={!runwayEnabled}>Runway · {runwayEnabled ? "crédits requis" : "temporairement indisponible"}</option>
               </select>
             </label>
@@ -204,7 +212,13 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
                 <option value="veo3.1_fast">Veo 3.1 Fast</option>
               </select>
             </label>}
-            {generationMode === "dreamina" && (\n              <label className={styles.runwayConsent}>\n                <input type="checkbox" checked={dreaminaConfirmed} onChange={(event) => setDreaminaConfirmed(event.target.checked)} />\n                <span>Je confirme le lancement d’une génération Dreamina/Seedance. BytePlus peut facturer cette tâche selon le modèle et la durée ; aucun tarif n’est estimé ici.</span>\n              </label>\n            )}\n            {generationMode === "magic-hour" && (
+            {generationMode === "dreamina" && (
+              <label className={styles.runwayConsent}>
+                <input type="checkbox" checked={dreaminaConfirmed} onChange={(event) => setDreaminaConfirmed(event.target.checked)} />
+                <span>Je confirme le lancement d’une génération Dreamina/Seedance. BytePlus peut facturer cette tâche selon le modèle et la durée ; aucun tarif n’est estimé ici.</span>
+              </label>
+            )}
+            {generationMode === "magic-hour" && (
               <label className={styles.runwayConsent}>
                 <input type="checkbox" checked={magicHourConfirmed} onChange={(event) => setMagicHourConfirmed(event.target.checked)} />
                 <span>Je confirme le lancement d’une génération Magic Hour LTX-2.5 de 5 secondes en 480p. Des crédits seront débités après vérification du solde et du coût estimé.</span>
