@@ -77,6 +77,13 @@ export async function POST(request: Request) {
   }
 
   const simulation = body.mode === "simulation";
+  const runwayEnabled = process.env.RUNWAY_GENERATION_ENABLED === "true";
+  if (!simulation && !runwayEnabled) {
+    return NextResponse.json({
+      error: "La génération vidéo réelle est temporairement suspendue. Utilisez le mode simulation en attendant la réactivation du service.",
+      code: "RUNWAY_TEMPORARILY_DISABLED"
+    }, { status: 503 });
+  }
   const job = await prisma.generationJob.create({
     data: {
       userId: session.user.id,
