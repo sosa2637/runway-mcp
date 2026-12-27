@@ -26,6 +26,8 @@
 
 .videoLaunch { display: grid; grid-template-columns: minmax(180px, 1fr) auto; align-items: end; gap: 1rem; margin-top: 1.25rem; }
 .videoLaunch select { min-height: 48px; }
+.runwayConsent { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: .65rem; padding: .85rem 1rem; border: 1px solid #3a4658; border-radius: .75rem; background: #111925; color: #b9c5d6; font-size: .82rem; line-height: 1.5; cursor: pointer; }
+.runwayConsent input { flex: 0 0 auto; width: 1rem; height: 1rem; margin-top: .12rem; accent-color: #91baff; }
 .videoLaunch .generate { min-height: 48px; }
 .generationStatus { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin-top: 1rem; padding: 1rem; border: 1px solid #34445a; border-radius: .8rem; color: #dbe7fa; font-size: .85rem; }
 .generationStatus span { color: #9ea8b8; overflow-wrap: anywhere; }
