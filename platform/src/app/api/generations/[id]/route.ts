@@ -46,9 +46,10 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     try {
       const task = await getRunwayTask(job.providerTaskId);
       const rawStatus = String(task.status || "").toUpperCase();
-      const status = ["SUCCEEDED", "FAILED", "CANCELLED"].includes(rawStatus)
-        ? rawStatus
-        : "PROCESSING";
+      const status: "SUCCEEDED" | "FAILED" | "CANCELLED" | "PROCESSING" =
+        rawStatus === "SUCCEEDED" || rawStatus === "FAILED" || rawStatus === "CANCELLED"
+          ? rawStatus
+          : "PROCESSING";
       const output = task.output;
       const outputUrl = typeof output === "string"
         ? output
