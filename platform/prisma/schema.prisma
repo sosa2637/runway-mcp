@@ -80,10 +80,6 @@ model User {
   subscriptions Subscription[]
   payments      Payment[]
   betaAccess    BetaAccess?
-  wallet        CreditWallet?
-  subscriptions Subscription[]
-  payments      Payment[]
-  betaAccess    BetaAccess?
 }
 
 model Session {
