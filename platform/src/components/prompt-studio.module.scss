@@ -1,0 +1,25 @@
+.studio { margin-top: 3rem; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid #293140; border-radius: 1.25rem; background: linear-gradient(145deg, #141a25, #10141c); }
+.sectionHeading { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; margin-bottom: 2rem; }
+.eyebrow { color: #91baff; font-size: .68rem; font-weight: 800; letter-spacing: .16em; }
+.sectionHeading h2 { margin: .55rem 0; font-size: clamp(1.5rem, 4vw, 2.2rem); letter-spacing: -.05em; }
+.sectionHeading p, .result > p { max-width: 620px; color: #9ea8b8; line-height: 1.6; font-size: .9rem; }
+.step { color: #778398; font-size: .75rem; white-space: nowrap; }
+.fieldLabel { display: block; margin-bottom: .55rem; color: #e4e9f1; font-size: .82rem; font-weight: 700; }
+.studio textarea, .studio select { width: 100%; color: #f4f5f7; background: #0b1018; border: 1px solid #303b4c; border-radius: .75rem; padding: .9rem 1rem; font: inherit; outline: none; }
+.studio textarea { resize: vertical; line-height: 1.65; }
+.studio textarea:focus, .studio select:focus { border-color: #91baff; box-shadow: 0 0 0 3px #91baff22; }
+.studio textarea::placeholder { color: #667184; }
+.counter { text-align: right; color: #778398; font-size: .72rem; margin-top: .4rem; }
+.options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin: 1.5rem 0; }
+.options select { min-height: 48px; font-size: .84rem; }
+.generate, .resultHeader button { border: 0; border-radius: 999px; padding: .9rem 1.25rem; background: #d7e6ff; color: #101722; font-weight: 800; cursor: pointer; }
+.generate:disabled { opacity: .45; cursor: not-allowed; }
+.error { color: #ffaaa8; font-size: .85rem; }
+.result { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #303b4c; }
+.resultHeader { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.resultHeader h3 { margin: .4rem 0; font-size: 1.2rem; }
+.resultHeader button { padding: .7rem 1rem; font-size: .78rem; }
+.result textarea { min-height: 190px; }
+.disclaimer { margin: 1.3rem 0 0; color: #788497; font-size: .74rem; line-height: 1.5; }
+@media (max-width: 760px) { .options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .options { grid-template-columns: 1fr; } .sectionHeading, .resultHeader { flex-direction: column; } }
