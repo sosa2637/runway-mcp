@@ -16,7 +16,7 @@ export default async function DashboardPage() {
       <h1>Votre espace de création.</h1>
       <p>Donnez forme à vos idées. Composez un prompt, explorez une direction visuelle et préparez votre prochaine création vidéo.</p>
       <div className={styles.status}><span /> STUDIO DISPONIBLE · SESSION SÉCURISÉE</div>
-      <PromptStudio />
+      <PromptStudio runwayEnabled={process.env.RUNWAY_GENERATION_ENABLED === "true"} />
     </section>
   </main>;
 }
