@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model: "gemini-omni-1.2-flash",
         input: prompt,
-        response_format: { type: "video", duration: duration + "s", resolution, aspect_ratio: aspectRatio },
+        response_format: { type: "video", duration: duration + "s", resolution },
         background: true,
         store: true
       }),
