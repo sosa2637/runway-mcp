@@ -29,7 +29,8 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
   const [runwayConfirmed, setRunwayConfirmed] = useState(false);
   const [magicHourConfirmed, setMagicHourConfirmed] = useState(false);
   const [dreaminaConfirmed, setDreaminaConfirmed] = useState(false);
-  const [viggleConfirmed, setViggleConfirmed] = useState(false);\n  const [googleOmniConfirmed, setGoogleOmniConfirmed] = useState(false);
+  const [viggleConfirmed, setViggleConfirmed] = useState(false);
+  const [googleOmniConfirmed, setGoogleOmniConfirmed] = useState(false);
   const [generationProvider, setGenerationProvider] = useState<"runway" | "magic-hour" | "simulation" | "dreamina" | "viggle" | "google-omni">("simulation");
   const [isSimulation, setIsSimulation] = useState(false);
   const [generationId, setGenerationId] = useState("");
@@ -78,7 +79,12 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
       return;
     }
 
-    if (generationMode === "google-omni" && !googleOmniConfirmed) {\n      setGenerationError("Confirmez que cette génération Google peut être facturée.");\n      return;\n    }\n\n    if (generationMode === "magic-hour" && !magicHourConfirmed) {
+    if (generationMode === "google-omni" && !googleOmniConfirmed) {
+      setGenerationError("Confirmez que cette génération Google peut être facturée.");
+      return;
+    }
+
+    if (generationMode === "magic-hour" && !magicHourConfirmed) {
       setGenerationError("Confirmez explicitement le coût estimé avant de lancer Magic Hour.");
       return;
     }
@@ -91,7 +97,8 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
     try {
       const isMagicHour = generationMode === "magic-hour";
       const isDreamina = generationMode === "dreamina";
-      const isViggle = generationMode === "viggle";\n      const isGoogleOmni = generationMode === "google-omni";
+      const isViggle = generationMode === "viggle";
+      const isGoogleOmni = generationMode === "google-omni";
       const response = await fetch(isMagicHour ? "/api/providers/magic-hour/generate" : isDreamina ? "/api/providers/dreamina/generate" : isViggle ? "/api/providers/viggle/generate" : isGoogleOmni ? "/api/providers/google-omni/generate" : "/api/generations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -204,11 +211,12 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
           <div className={styles.videoLaunch}>
             <label>
               <span className={styles.fieldLabel}>Mode de génération</span>
-              <select value={generationMode} onChange={(event) => { setGenerationMode(event.target.value as "simulation" | "runway" | "magic-hour" | "dreamina" | "viggle"); setRunwayConfirmed(false); setMagicHourConfirmed(false); setDreaminaConfirmed(false); setViggleConfirmed(false); setGoogleOmniConfirmed(false); setGenerationError(""); }}>
+              <select value={generationMode} onChange={(event) => { setGenerationMode(event.target.value as "simulation" | "runway" | "magic-hour" | "dreamina" | "viggle" | "google-omni"); setRunwayConfirmed(false); setMagicHourConfirmed(false); setDreaminaConfirmed(false); setViggleConfirmed(false); setGoogleOmniConfirmed(false); setGenerationError(""); }}>
                 <option value="simulation">Simulation · gratuit</option>
                 <option value="magic-hour">Magic Hour · LTX-2.5 · 5 s · 480p</option>
                 <option value="dreamina">Dreamina · Seedance 2.6</option>
-                <option value="viggle">Viggle H3 · vidéo avec audio</option>\n                <option value="google-omni">Google Omni 1.2 Flash · 8 s · 720p</option>
+                <option value="viggle">Viggle H3 · vidéo avec audio</option>
+                <option value="google-omni">Google Omni 1.2 Flash · 8 s · 720p</option>
                 <option value="runway" disabled={!runwayEnabled}>Runway · {runwayEnabled ? "crédits requis" : "temporairement indisponible"}</option>
               </select>
             </label>
@@ -220,7 +228,13 @@ export default function PromptStudio({ runwayEnabled = false }: { runwayEnabled?
                 <option value="veo3.1_fast">Veo 3.1 Fast</option>
               </select>
             </label>}
-            {generationMode === "google-omni" && (\n              <label className={styles.runwayConsent}>\n                <input type="checkbox" checked={googleOmniConfirmed} onChange={(event) => setGoogleOmniConfirmed(event.target.checked)} />\n                <span>Je confirme que Google peut facturer cette génération vidéo (8 secondes, 720p). Aucun rendu ne sera lancé sans cette confirmation.</span>\n              </label>\n            )}\n            {generationMode === "viggle" && (
+            {generationMode === "google-omni" && (
+              <label className={styles.runwayConsent}>
+                <input type="checkbox" checked={googleOmniConfirmed} onChange={(event) => setGoogleOmniConfirmed(event.target.checked)} />
+                <span>Je confirme que Google peut facturer cette génération vidéo (8 secondes, 720p). Aucun rendu ne sera lancé sans cette confirmation.</span>
+              </label>
+            )}
+            {generationMode === "viggle" && (
               <label className={styles.runwayConsent}>
                 <input type="checkbox" checked={viggleConfirmed} onChange={(event) => setViggleConfirmed(event.target.checked)} />
                 <span>Je confirme la génération Viggle H3. Le tarif dépend de la durée et de la qualité ; l’API utilise des crédits payants.</span>
