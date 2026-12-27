@@ -76,6 +76,10 @@ model User {
   sessions      Session[]
   accounts      Account[]
   generations   GenerationJob[]
+  wallet        CreditWallet?
+  subscriptions Subscription[]
+  payments      Payment[]
+  betaAccess    BetaAccess?
 }
 
 model Session {
@@ -180,6 +184,7 @@ model GenerationJob {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   completedAt     DateTime?
+  creditReservation CreditReservation?
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
