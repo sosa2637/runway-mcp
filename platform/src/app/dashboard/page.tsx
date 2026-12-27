@@ -13,9 +13,9 @@ export default async function DashboardPage() {
     <header><Link href="/" className={styles.brand}>AI Video Platform</Link><span>{session.user.email}</span></header>
     <section className={styles.workspace}>
       <span className={styles.eyebrow}>ESPACE PERSONNEL</span>
-      <h1>Bonjour {session.user.name}.</h1>
-      <p>Décrivez votre idée directement ici. Vous n’avez pas besoin d’ouvrir ChatGPT ou Claude pour préparer votre prompt vidéo.</p>
-      <div className={styles.status}><span /> Compte connecté · Studio de prompts disponible</div>
+      <h1>Votre espace de création.</h1>
+      <p>Donnez forme à vos idées. Composez un prompt, explorez une direction visuelle et préparez votre prochaine création vidéo.</p>
+      <div className={styles.status}><span /> STUDIO DISPONIBLE · SESSION SÉCURISÉE</div>
       <PromptStudio />
     </section>
   </main>;
