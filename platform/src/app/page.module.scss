@@ -1,0 +1,23 @@
+.page { min-height: 100vh; padding: 0 clamp(1.25rem, 5vw, 5rem); background: #0b0d12; color: #f4f5f7; }
+.nav { height: 88px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #252a35; }
+.brand { color: #fff; font-weight: 750; letter-spacing: -.04em; text-decoration: none; font-size: 1.1rem; }
+.navActions { display: flex; align-items: center; gap: 1.4rem; font-size: .9rem; }
+.navActions a { color: #c8ccd5; text-decoration: none; }
+.navActions .navButton { color: #10131a; background: #d7e6ff; padding: .75rem 1rem; border-radius: 999px; font-weight: 700; }
+.hero { max-width: 850px; margin: clamp(5rem, 12vh, 9rem) auto 7rem; text-align: center; }
+.eyebrow { color: #91baff; font-size: .72rem; font-weight: 800; letter-spacing: .18em; }
+.hero h1 { margin: 1.4rem 0; font-size: clamp(3.3rem, 8vw, 6.7rem); line-height: .98; letter-spacing: -.075em; }
+.hero h1 span { color: #91baff; }
+.hero p { max-width: 620px; margin: 0 auto; color: #a9afbc; font-size: clamp(1rem, 2vw, 1.2rem); line-height: 1.7; }
+.actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .8rem; margin-top: 2rem; }
+.primary, .secondary { padding: .95rem 1.25rem; border-radius: 999px; text-decoration: none; font-weight: 750; }
+.primary { background: #d7e6ff; color: #10131a; }
+.secondary { border: 1px solid #343b49; color: #f4f5f7; }
+.note { margin-top: 1.2rem; color: #858d9c; font-size: .78rem; }
+.features { max-width: 1100px; margin: 0 auto 5rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.features article { border: 1px solid #252a35; background: #11151d; padding: 1.5rem; border-radius: 1rem; }
+.features article span { color: #91baff; font-size: .75rem; font-weight: 800; }
+.features h2 { font-size: 1.05rem; margin: 1rem 0 .6rem; }
+.features p { color: #a9afbc; line-height: 1.6; font-size: .9rem; margin: 0; }
+.page footer { text-align: center; color: #737b89; border-top: 1px solid #252a35; padding: 2rem 0; font-size: .8rem; }
+@media (max-width: 700px) { .features { grid-template-columns: 1fr; } .nav { height: 72px; } .navActions { gap: .8rem; } .navActions .navButton { padding: .65rem .8rem; } }
