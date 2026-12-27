@@ -24,6 +24,12 @@ export default function PromptStudio() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [videoModel, setVideoModel] = useState("gen4.5");
+  const [generationId, setGenerationId] = useState("");
+  const [generationStatus, setGenerationStatus] = useState("");
+  const [generationUrl, setGenerationUrl] = useState("");
+  const [generationError, setGenerationError] = useState("");
+  const [generationLoading, setGenerationLoading] = useState(false);
 
   async function generatePrompt() {
     setError("");
@@ -42,6 +48,50 @@ export default function PromptStudio() {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function startVideoGeneration() {
+    if (!prompt || prompt.trim().length > 1000) {
+      setGenerationError("Le prompt doit contenir au maximum 1 000 caractères pour Runway.");
+      return;
+    }
+    const confirmed = window.confirm("Cette action envoie votre prompt à Runway et peut consommer des crédits. Voulez-vous continuer ?");
+    if (!confirmed) return;
+
+    setGenerationLoading(true);
+    setGenerationError("");
+    setGenerationUrl("");
+    setGenerationStatus("");
+    try {
+      const response = await fetch("/api/generations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, model: videoModel, ratio, duration: Number(duration) })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Impossible de lancer la génération.");
+      setGenerationId(data.generation.id);
+      setGenerationStatus(data.generation.status);
+    } catch (err) {
+      setGenerationError(err instanceof Error ? err.message : "Une erreur est survenue.");
+    } finally {
+      setGenerationLoading(false);
+    }
+  }
+
+  async function refreshGeneration() {
+    if (!generationId) return;
+    setGenerationError("");
+    try {
+      const response = await fetch(`/api/generations/${generationId}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Impossible de récupérer le statut.");
+      setGenerationStatus(data.generation.status);
+      setGenerationUrl(data.generation.outputUrl || "");
+      if (data.warning) setGenerationError(data.warning);
+    } catch (err) {
+      setGenerationError(err instanceof Error ? err.message : "Actualisation impossible.");
     }
   }
 
@@ -120,7 +170,30 @@ export default function PromptStudio() {
             <button type="button" onClick={copyPrompt}>{copied ? "Copié ✓" : "Copier le prompt"}</button>
           </div>
           <textarea aria-label="Prompt optimisé modifiable" value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={10} />
-          <p>Vous pouvez modifier ce prompt avant de l’utiliser. La génération vidéo sera reliée aux moteurs disponibles dans une prochaine étape.</p>
+          <p>Vous pouvez modifier ce prompt avant de l’utiliser. Vérifiez qu’il ne dépasse pas 1 000 caractères pour Runway.</p>
+          <div className={styles.videoLaunch}>
+            <label>
+              <span className={styles.fieldLabel}>Moteur vidéo</span>
+              <select value={videoModel} onChange={(event) => setVideoModel(event.target.value)}>
+                <option value="gen4.5">Runway Gen-4.5</option>
+                <option value="veo3.1">Veo 3.1</option>
+                <option value="veo3.1_fast">Veo 3.1 Fast</option>
+              </select>
+            </label>
+            <button className={styles.generate} type="button" onClick={startVideoGeneration} disabled={generationLoading || prompt.trim().length === 0 || prompt.trim().length > 1000}>
+              {generationLoading ? "Envoi à Runway..." : "Lancer la génération vidéo"}
+            </button>
+          </div>
+          {prompt.trim().length > 1000 && <p className={styles.error}>Prompt trop long pour le connecteur Runway (1 000 caractères maximum).</p>}
+          {generationId && (
+            <div className={styles.generationStatus}>
+              <strong>Génération {generationStatus || "en cours"}</strong>
+              <span>Référence : {generationId}</span>
+              <button type="button" onClick={refreshGeneration}>Actualiser le statut</button>
+              {generationUrl && <a href={generationUrl} target="_blank" rel="noreferrer">Ouvrir la vidéo générée</a>}
+            </div>
+          )}
+          {generationError && <p className={styles.error} role="alert">{generationError}</p>}
         </div>
       )}
       <p className={styles.disclaimer}>La création du prompt utilise le service IA configuré par la plateforme. La génération d’une vidéo n’est pas déclenchée ici et peut dépendre de quotas fournisseurs distincts.</p>
