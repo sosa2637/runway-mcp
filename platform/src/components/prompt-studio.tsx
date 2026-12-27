@@ -25,6 +25,8 @@ export default function PromptStudio() {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [videoModel, setVideoModel] = useState("gen4.5");
+  const [generationMode, setGenerationMode] = useState<"simulation" | "runway">("simulation");
+  const [isSimulation, setIsSimulation] = useState(false);
   const [generationId, setGenerationId] = useState("");
   const [generationStatus, setGenerationStatus] = useState("");
   const [generationUrl, setGenerationUrl] = useState("");
@@ -56,23 +58,27 @@ export default function PromptStudio() {
       setGenerationError("Le prompt doit contenir au maximum 1 000 caractères pour Runway.");
       return;
     }
-    const confirmed = window.confirm("Cette action envoie votre prompt à Runway et peut consommer des crédits. Voulez-vous continuer ?");
-    if (!confirmed) return;
+    if (generationMode === "runway") {
+      const confirmed = window.confirm("Cette action envoie votre prompt à Runway et peut consommer des crédits. Voulez-vous continuer ?");
+      if (!confirmed) return;
+    }
 
     setGenerationLoading(true);
     setGenerationError("");
     setGenerationUrl("");
     setGenerationStatus("");
+    setIsSimulation(generationMode === "simulation");
     try {
       const response = await fetch("/api/generations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt, model: videoModel, ratio, duration: Number(duration) })
+        body: JSON.stringify({ prompt, model: videoModel, ratio, duration: Number(duration), mode: generationMode })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Impossible de lancer la génération.");
       setGenerationId(data.generation.id);
       setGenerationStatus(data.generation.status);
+      setIsSimulation(Boolean(data.generation.simulation));
     } catch (err) {
       setGenerationError(err instanceof Error ? err.message : "Une erreur est survenue.");
     } finally {
@@ -173,6 +179,13 @@ export default function PromptStudio() {
           <p>Vous pouvez modifier ce prompt avant de l’utiliser. Vérifiez qu’il ne dépasse pas 1 000 caractères pour Runway.</p>
           <div className={styles.videoLaunch}>
             <label>
+              <span className={styles.fieldLabel}>Mode de génération</span>
+              <select value={generationMode} onChange={(event) => setGenerationMode(event.target.value as "simulation" | "runway")}>
+                <option value="simulation">Simulation · gratuit</option>
+                <option value="runway">Runway · crédits requis</option>
+              </select>
+            </label>
+            <label>
               <span className={styles.fieldLabel}>Moteur vidéo</span>
               <select value={videoModel} onChange={(event) => setVideoModel(event.target.value)}>
                 <option value="gen4.5">Runway Gen-4.5</option>
@@ -181,15 +194,17 @@ export default function PromptStudio() {
               </select>
             </label>
             <button className={styles.generate} type="button" onClick={startVideoGeneration} disabled={generationLoading || prompt.trim().length === 0 || prompt.trim().length > 1000}>
-              {generationLoading ? "Envoi à Runway..." : "Lancer la génération vidéo"}
+              {generationLoading ? "Traitement..." : generationMode === "simulation" ? "Tester sans crédits" : "Lancer la génération vidéo"}
             </button>
           </div>
           {prompt.trim().length > 1000 && <p className={styles.error}>Prompt trop long pour le connecteur Runway (1 000 caractères maximum).</p>}
           {generationId && (
             <div className={styles.generationStatus}>
-              <strong>Génération {generationStatus || "en cours"}</strong>
+              <strong>{isSimulation ? "Simulation terminée" : "Génération " + (generationStatus || "en cours")}</strong>
               <span>Référence : {generationId}</span>
-              <button type="button" onClick={refreshGeneration}>Actualiser le statut</button>
+              {isSimulation
+                ? <span>Parcours testé avec succès. Aucun appel Runway, aucun crédit consommé et aucune vidéo réelle créée.</span>
+                : <button type="button" onClick={refreshGeneration}>Actualiser le statut</button>}
               {generationUrl && <a href={generationUrl} target="_blank" rel="noreferrer">Ouvrir la vidéo générée</a>}
             </div>
           )}
