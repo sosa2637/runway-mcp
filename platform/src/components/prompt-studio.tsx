@@ -26,6 +26,7 @@ export default function PromptStudio() {
   const [copied, setCopied] = useState(false);
   const [videoModel, setVideoModel] = useState("gen4.5");
   const [generationMode, setGenerationMode] = useState<"simulation" | "runway">("simulation");
+  const [runwayConfirmed, setRunwayConfirmed] = useState(false);
   const [isSimulation, setIsSimulation] = useState(false);
   const [generationId, setGenerationId] = useState("");
   const [generationStatus, setGenerationStatus] = useState("");
@@ -58,9 +59,9 @@ export default function PromptStudio() {
       setGenerationError("Le prompt doit contenir au maximum 1 000 caractères pour Runway.");
       return;
     }
-    if (generationMode === "runway") {
-      const confirmed = window.confirm("Cette action envoie votre prompt à Runway et peut consommer des crédits. Voulez-vous continuer ?");
-      if (!confirmed) return;
+    if (generationMode === "runway" && !runwayConfirmed) {
+      setGenerationError("Confirmez l’utilisation de crédits Runway avant de lancer la génération.");
+      return;
     }
 
     setGenerationLoading(true);
@@ -180,7 +181,7 @@ export default function PromptStudio() {
           <div className={styles.videoLaunch}>
             <label>
               <span className={styles.fieldLabel}>Mode de génération</span>
-              <select value={generationMode} onChange={(event) => setGenerationMode(event.target.value as "simulation" | "runway")}>
+              <select value={generationMode} onChange={(event) => { setGenerationMode(event.target.value as "simulation" | "runway"); setRunwayConfirmed(false); setGenerationError(""); }}>
                 <option value="simulation">Simulation · gratuit</option>
                 <option value="runway">Runway · crédits requis</option>
               </select>
@@ -193,7 +194,13 @@ export default function PromptStudio() {
                 <option value="veo3.1_fast">Veo 3.1 Fast</option>
               </select>
             </label>
-            <button className={styles.generate} type="button" onClick={startVideoGeneration} disabled={generationLoading || prompt.trim().length === 0 || prompt.trim().length > 1000}>
+            {generationMode === "runway" && (
+              <label className={styles.runwayConsent}>
+                <input type="checkbox" checked={runwayConfirmed} onChange={(event) => setRunwayConfirmed(event.target.checked)} />
+                <span>Je confirme que cette génération peut consommer des crédits Runway.</span>
+              </label>
+            )}
+            <button className={styles.generate} type="button" onClick={startVideoGeneration} disabled={generationLoading || prompt.trim().length === 0 || prompt.trim().length > 1000 || (generationMode === "runway" && !runwayConfirmed)}>
               {generationLoading ? "Traitement..." : generationMode === "simulation" ? "Tester sans crédits" : "Lancer la génération vidéo"}
             </button>
           </div>
