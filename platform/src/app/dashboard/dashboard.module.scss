@@ -1,0 +1,9 @@
+.page { min-height: 100vh; padding: 0 clamp(1.25rem, 5vw, 5rem); color: #f4f5f7; background: #0b0d12; }
+.page header { height: 80px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #252a35; color: #a9afbc; font-size: .85rem; }
+.brand { color: #fff; text-decoration: none; font-weight: 800; }
+.page section { max-width: 800px; margin: 6rem auto; }
+.eyebrow { color: #91baff; font-size: .72rem; font-weight: 800; letter-spacing: .15em; }
+.page h1 { font-size: clamp(2.5rem, 6vw, 4rem); letter-spacing: -.06em; margin: 1rem 0; }
+.page p { color: #a9afbc; line-height: 1.7; max-width: 620px; }
+.status { display: inline-flex; align-items: center; gap: .6rem; margin-top: 1.5rem; padding: .8rem 1rem; border: 1px solid #343b49; border-radius: 999px; color: #cbd1dc; font-size: .85rem; }
+.status span { width: .5rem; height: .5rem; border-radius: 50%; background: #91baff; }
