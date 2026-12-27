@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   const now = new Date();
   const rule = await prisma.pricingRule.findFirst({
     where: {
-      providerModel: { modelKey, provider: { key: providerKey, enabled: true } },
+      providerModel: { modelKey, enabled: true, provider: { key: providerKey, enabled: true } },
       durationSeconds,
       resolution,
       active: true,
