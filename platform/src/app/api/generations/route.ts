@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Vous devez être connecté." }, { status: 401 });
   }
 
-  let body: { prompt?: unknown; model?: unknown; ratio?: unknown; duration?: unknown };
+  let body: { prompt?: unknown; model?: unknown; ratio?: unknown; duration?: unknown; mode?: unknown };
   try {
     body = await request.json();
   } catch {
