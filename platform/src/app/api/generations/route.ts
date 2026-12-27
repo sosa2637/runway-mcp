@@ -76,17 +76,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Modèle ou durée non pris en charge." }, { status: 400 });
   }
 
+  const simulation = body.mode === "simulation";
   const job = await prisma.generationJob.create({
     data: {
       userId: session.user.id,
       prompt,
       requestedModel: model,
-      providerKey: "runway",
+      providerKey: simulation ? "simulation" : "runway",
       aspectRatio: body.ratio === "9:16" ? "9:16" : "16:9",
       durationSeconds: duration,
-      status: "QUEUED"
+      status: simulation ? "SUCCEEDED" : "QUEUED",
+      completedAt: simulation ? new Date() : null
     }
   });
+
+  if (simulation) {
+    return NextResponse.json({
+      generation: {
+        id: job.id,
+        status: job.status,
+        model: job.requestedModel,
+        createdAt: job.createdAt,
+        simulation: true,
+        outputUrl: null
+      },
+      message: "Simulation terminée. Aucun appel fournisseur et aucun crédit consommé ; aucune vidéo réelle n'a été créée."
+    }, { status: 201 });
+  }
 
   try {
     const result = await callRunwayTool("runway_generate_video", {
@@ -116,11 +132,24 @@ export async function POST(request: Request) {
       message: "La tâche vidéo a été envoyée à Runway."
     }, { status: 202 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Erreur inconnue lors de l'envoi à Runway.";
+    const providerMessage = error instanceof Error ? error.message : "Erreur inconnue lors de l'envoi à Runway.";
+    const insufficientCredits = /insufficient credits|not enough credits|credits/i.test(providerMessage);
+    const message = insufficientCredits
+      ? "Crédits Runway insuffisants. Aucun rendu vidéo n'a été lancé. Passe en mode simulation ou vérifie ton solde Runway."
+      : providerMessage;
     await prisma.generationJob.update({
       where: { id: job.id },
-      data: { status: "FAILED", errorMessage: message, completedAt: new Date() }
+      data: {
+        status: "FAILED",
+        errorCode: insufficientCredits ? "INSUFFICIENT_CREDITS" : "PROVIDER_ERROR",
+        errorMessage: message,
+        completedAt: new Date()
+      }
     });
-    return NextResponse.json({ error: message, generationId: job.id }, { status: 502 });
+    return NextResponse.json({
+      error: message,
+      code: insufficientCredits ? "INSUFFICIENT_CREDITS" : "PROVIDER_ERROR",
+      generationId: job.id
+    }, { status: 502 });
   }
 }
