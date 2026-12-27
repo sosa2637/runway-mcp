@@ -14,7 +14,7 @@ function findVideoUri(value: unknown): string | null {
     return null;
   }
   const obj = value as Record<string, unknown>;
-  if (typeof obj.uri === "string" && (obj.mime_type === "video/mp4" || obj.mimeType === "video/mp4" || /\\.mp4(?:$|\\?)/i.test(obj.uri))) return obj.uri;
+  if (typeof obj.uri === "string" && (obj.mime_type === "video/mp4" || obj.mimeType === "video/mp4" || /\.mp4(?:$|\?)/i.test(obj.uri))) return obj.uri;
   for (const child of Object.values(obj)) { const found = findVideoUri(child); if (found) return found; }
   return null;
 }
