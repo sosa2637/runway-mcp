@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import PromptStudio from "@/components/prompt-studio";
-import GenerationHistory from "@/components/generation-history";\nimport ProviderStatus from "@/components/provider-status";
+import GenerationHistory from "@/components/generation-history";
+import ProviderStatus from "@/components/provider-status";
 import styles from "./dashboard.module.scss";
 
 export default async function DashboardPage() {
@@ -18,7 +19,8 @@ export default async function DashboardPage() {
       <p>Donnez forme à vos idées. Composez un prompt, explorez une direction visuelle et préparez votre prochaine création vidéo.</p>
       <div className={styles.status}><span /> STUDIO DISPONIBLE · SESSION SÉCURISÉE</div>
       <PromptStudio runwayEnabled={process.env.RUNWAY_GENERATION_ENABLED === "true"} />
-      <GenerationHistory />\n      <ProviderStatus />
+      <GenerationHistory />
+      <ProviderStatus />
     </section>
   </main>;
 }
