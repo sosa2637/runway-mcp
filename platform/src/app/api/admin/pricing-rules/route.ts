@@ -75,6 +75,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Active d'abord le fournisseur et son modèle." }, { status: 409 });
   }
 
+  const now = new Date();
+  const existingRule = await prisma.pricingRule.findFirst({
+    where: {
+      providerModelId,
+      durationSeconds,
+      resolution,
+      active: true,
+      effectiveFrom: { lte: now },
+      OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }]
+    },
+    select: { id: true }
+  });
+  if (existingRule) {
+    return NextResponse.json({
+      error: "Un tarif actif existe déjà pour ce modèle, cette durée et cette résolution. Désactivez-le ou définissez sa fin de validité avant d'en créer un autre.",
+      code: "ACTIVE_PRICING_RULE_EXISTS"
+    }, { status: 409 });
+  }
+
   const rule = await prisma.pricingRule.create({
     data: {
       providerModelId,
