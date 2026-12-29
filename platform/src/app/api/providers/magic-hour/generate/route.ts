@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Client } from "magic-hour";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createPricedGeneration } from "@/lib/billing/generation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,14 +50,16 @@ export async function POST(request: Request) {
       }, { status: 402 });
     }
 
-    job = await prisma.generationJob.create({
-      data: {
-        userId: session.user.id, prompt, requestedModel: "ltx-2.5",
-        providerKey: "magic-hour", aspectRatio: body.ratio === "9:16" ? "9:16" : body.ratio === "1:1" ? "1:1" : "16:9",
-        durationSeconds: 5, status: "QUEUED"
-      },
-      select: { id: true }
+    const reserved = await createPricedGeneration({
+      userId: session.user.id,
+      prompt,
+      providerKey: "magic-hour",
+      modelKey: "ltx-2.5",
+      aspectRatio: body.ratio === "9:16" ? "9:16" : body.ratio === "1:1" ? "1:1" : "16:9",
+      durationSeconds: 5,
+      resolution: "480P"
     });
+    job = { id: reserved.job.id };
 
     const result = await client.v1.textToVideo.create({
       name: "AI Video Platform generation",
