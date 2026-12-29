@@ -12,6 +12,9 @@ const model = process.env.BYTEPLUS_SEEDANCE_MODEL || "dreamina-seedance-2-6-2612
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return NextResponse.json({ error: "Connexion requise." }, { status: 401 });
+  if (process.env.REAL_VIDEO_GENERATION_ENABLED !== "true") {
+    return NextResponse.json({ error: "La génération réelle est suspendue jusqu’à la validation du système de réservation et de règlement des crédits.", code: "BILLING_SAFETY_LOCK" }, { status: 503 });
+  }
   const key = process.env.BYTEPLUS_API_KEY;
   if (!key) return NextResponse.json({ error: "Dreamina/Seedance n'est pas configuré. Ajoutez BYTEPLUS_API_KEY dans Vercel." }, { status: 503 });
 
