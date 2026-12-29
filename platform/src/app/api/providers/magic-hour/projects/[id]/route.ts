@@ -4,6 +4,7 @@ import { Client } from "magic-hour";
 import { put } from "@vercel/blob";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { captureGenerationCredits, releaseGenerationCredits } from "@/lib/billing/credits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const result = await client.v1.videoProjects.checkResult({ id: job.providerTaskId });
     const status = String(result.status || "").toLowerCase();
     if (status === "complete") {
+      await captureGenerationCredits(job.id);
       let pathname = job.outputUrl;
       if (!pathname) {
         const downloadUrl = firstDownload(result.downloads);
@@ -53,6 +55,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       return NextResponse.json({ generation: { id: updated.id, status: updated.status, outputUrl: "/api/media/" + encodeURIComponent(pathname!) } });
     }
     if (status === "error" || status === "failed" || status === "canceled" || status === "cancelled") {
+      await releaseGenerationCredits(job.id, "La génération fournisseur a échoué ou a été annulée.");
       const updated = await prisma.generationJob.update({
         where: { id: job.id },
         data: { status: status.startsWith("cancel") ? "CANCELLED" : "FAILED", errorCode: "MAGIC_HOUR_FAILED", errorMessage: "La génération Magic Hour a échoué.", completedAt: new Date() }
