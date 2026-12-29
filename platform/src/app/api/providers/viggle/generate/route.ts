@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createPricedGeneration } from "@/lib/billing/generation";
+import { releaseGenerationCredits } from "@/lib/billing/credits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ generation: { id: updated.id, status: updated.status, provider: "viggle", model: "viggle-h3" } }, { status: 202 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Erreur Viggle inconnue.";
+    await releaseGenerationCredits(job.id, "Échec de la demande fournisseur.");
     await prisma.generationJob.update({ where: { id: job.id }, data: {
       status: "FAILED", errorCode: "VIGGLE_ERROR", errorMessage: message, completedAt: new Date()
     }});
