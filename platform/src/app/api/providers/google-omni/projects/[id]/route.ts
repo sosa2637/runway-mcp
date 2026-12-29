@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { put } from "@vercel/blob";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { captureGenerationCredits, releaseGenerationCredits } from "@/lib/billing/credits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,6 +39,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     if (!response.ok) throw new Error(data?.error?.message || "Impossible de consulter l'interaction Google.");
     const status = String(data.status || "").toLowerCase();
     if (["completed", "succeeded", "success"].includes(status)) {
+      await captureGenerationCredits(job.id);
       const videoUri = findVideoUri(data.output) || findVideoUri(data.steps);
       if (!videoUri) throw new Error("Google a terminé sans exposer d'URI vidéo MP4 dans la réponse.");
       const videoResponse = await fetch(videoUri, { headers: { "x-goog-api-key": key }, cache: "no-store", signal: AbortSignal.timeout(90000) });
@@ -51,6 +53,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       return NextResponse.json({ generation: { id: updated.id, status: updated.status, outputUrl: "/api/media/" + encodeURIComponent(blob.pathname) } });
     }
     if (["failed", "cancelled", "canceled"].includes(status)) {
+      await releaseGenerationCredits(job.id, "La génération fournisseur a échoué ou a été annulée.");
       const reason = data.errors?.[0]?.message || data.error?.message || "La génération Google a échoué.";
       const updated = await prisma.generationJob.update({ where: { id: job.id }, data: {
         status: status.startsWith("cancel") ? "CANCELLED" : "FAILED",
