@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createPricedGeneration } from "@/lib/billing/generation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,10 +29,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Confirme explicitement la génération Google, qui peut être facturée." }, { status: 400 });
   }
 
-  const job = await prisma.generationJob.create({ data: {
-    userId: session.user.id, prompt, requestedModel: "gemini-omni-1.2-flash", providerKey: "google-omni",
-    aspectRatio, durationSeconds: duration, status: "QUEUED"
-  }});
+  const { job } = await createPricedGeneration({
+    userId: session.user.id,
+    prompt,
+    providerKey: "google-omni",
+    modelKey: "gemini-omni-1.2-flash",
+    aspectRatio: aspectRatio,
+    durationSeconds: duration,
+    resolution: resolution.toUpperCase()
+  });
 
   try {
     const response = await fetch("https://generativelanguage.googleapis.com/v1/interactions", {
