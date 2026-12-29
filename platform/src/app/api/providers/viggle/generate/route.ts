@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { createPricedGeneration } from "@/lib/billing/generation";
+import { createPricedGeneration, GenerationPricingError } from "@/lib/billing/generation";
 import { releaseGenerationCredits } from "@/lib/billing/credits";
 
 export const runtime = "nodejs";
@@ -26,15 +26,24 @@ export async function POST(request: Request) {
   }
   if (body.confirmCredits !== true) return NextResponse.json({ error: "Confirmez explicitement la facturation Viggle avant de continuer." }, { status: 400 });
 
-  const { job } = await createPricedGeneration({
-    userId: session.user.id,
-    prompt,
-    providerKey: "viggle",
-    modelKey: "viggle-h3",
-    aspectRatio: "16:9",
-    durationSeconds: duration,
-    resolution: "720P"
-  });
+  let job: { id: string };
+  try {
+    ({ job } = await createPricedGeneration({
+      userId: session.user.id,
+      prompt,
+      providerKey: "viggle",
+      modelKey: "viggle-h3",
+      aspectRatio: "16:9",
+      durationSeconds: duration,
+      resolution: "720P"
+    }));
+  } catch (error) {
+    if (error instanceof GenerationPricingError) {
+      const status = error.code === "INSUFFICIENT_CREDITS" ? 402 : 503;
+      return NextResponse.json({ error: error.message, code: error.code }, { status });
+    }
+    throw error;
+  }
   try {
     const form = new FormData();
     form.set("prompt", prompt);
