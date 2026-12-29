@@ -38,7 +38,7 @@ export async function createPricedGeneration(input: PricedGenerationInput) {
       OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }]
     },
     orderBy: { effectiveFrom: "desc" },
-    select: { creditPrice: true, estimatedCost: true }
+    select: { creditPrice: true, estimatedCost: true, currency: true }
   });
 
   if (!rule) {
@@ -57,7 +57,7 @@ export async function createPricedGeneration(input: PricedGenerationInput) {
       aspectRatio: input.aspectRatio,
       durationSeconds: input.durationSeconds,
       credits: rule.creditPrice,
-      estimatedCostUsd: rule.estimatedCost.toString()
+      estimatedCostUsd: rule.currency === "USD" ? rule.estimatedCost.toString() : undefined
     });
     return { job, creditsReserved: rule.creditPrice };
   } catch (error) {
