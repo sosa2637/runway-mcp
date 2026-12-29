@@ -78,6 +78,9 @@ export async function POST(request: Request) {
 
   const simulation = body.mode === "simulation";
   const runwayEnabled = process.env.RUNWAY_GENERATION_ENABLED === "true";
+  if (!simulation && process.env.REAL_VIDEO_GENERATION_ENABLED !== "true") {
+    return NextResponse.json({ error: "La génération réelle reste suspendue jusqu’à validation complète de la facturation.", code: "BILLING_SAFETY_LOCK" }, { status: 503 });
+  }
   if (!simulation && !runwayEnabled) {
     return NextResponse.json({
       error: "La génération vidéo réelle est temporairement suspendue. Utilisez le mode simulation en attendant la réactivation du service.",
