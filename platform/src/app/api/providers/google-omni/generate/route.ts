@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { createPricedGeneration } from "@/lib/billing/generation";
+import { createPricedGeneration, GenerationPricingError } from "@/lib/billing/generation";
 import { releaseGenerationCredits } from "@/lib/billing/credits";
 
 export const runtime = "nodejs";
@@ -30,15 +30,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Confirme explicitement la génération Google, qui peut être facturée." }, { status: 400 });
   }
 
-  const { job } = await createPricedGeneration({
-    userId: session.user.id,
-    prompt,
-    providerKey: "google-omni",
-    modelKey: "gemini-omni-1.2-flash",
-    aspectRatio: aspectRatio,
-    durationSeconds: duration,
-    resolution: resolution.toUpperCase()
-  });
+  let job: { id: string };
+  try {
+    ({ job } = await createPricedGeneration({
+      userId: session.user.id,
+      prompt,
+      providerKey: "google-omni",
+      modelKey: "gemini-omni-1.2-flash",
+      aspectRatio,
+      durationSeconds: duration,
+      resolution: resolution.toUpperCase()
+    }));
+  } catch (error) {
+    if (error instanceof GenerationPricingError) {
+      const status = error.code === "INSUFFICIENT_CREDITS" ? 402 : 503;
+      return NextResponse.json({ error: error.message, code: error.code }, { status });
+    }
+    throw error;
+  }
 
   try {
     const response = await fetch("https://generativelanguage.googleapis.com/v1/interactions", {
