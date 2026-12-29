@@ -9,6 +9,9 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return NextResponse.json({ error: "Connexion requise." }, { status: 401 });
+  if (process.env.REAL_VIDEO_GENERATION_ENABLED !== "true") {
+    return NextResponse.json({ error: "La génération réelle est suspendue jusqu’à la validation du système de réservation et de règlement des crédits.", code: "BILLING_SAFETY_LOCK" }, { status: 503 });
+  }
   const key = process.env.GOOGLE_AI_API_KEY;
   if (!key) return NextResponse.json({ error: "GOOGLE_AI_API_KEY manquante." }, { status: 503 });
 
