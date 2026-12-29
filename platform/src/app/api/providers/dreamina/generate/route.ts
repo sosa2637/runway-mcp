@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     modelKey: model,
     aspectRatio: body.ratio === "9:16" ? "9:16" : body.ratio === "1:1" ? "1:1" : "16:9",
     durationSeconds: duration,
-    resolution: 720P
+    resolution: "720P"
   });
   try {
     const response = await fetch(endpoint + "/contents/generations/tasks", {
