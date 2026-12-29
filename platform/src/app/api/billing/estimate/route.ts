@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   const providerKey = typeof body.providerKey === "string" ? body.providerKey : "";
   const modelKey = typeof body.modelKey === "string" ? body.modelKey : "";
   const durationSeconds = Number(body.durationSeconds);
-  const resolution = typeof body.resolution === "string" ? body.resolution : "";
+  const resolution = typeof body.resolution === "string" ? body.resolution.trim().toUpperCase() : "";
   if (!providerKey || !modelKey || !Number.isInteger(durationSeconds) || durationSeconds <= 0 || !resolution) {
     return NextResponse.json({ error: "Paramètres de tarification invalides." }, { status: 400 });
   }
