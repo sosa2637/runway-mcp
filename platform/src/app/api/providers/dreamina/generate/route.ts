@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createPricedGeneration } from "@/lib/billing/generation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,11 +30,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Confirmez explicitement que BytePlus peut facturer cette génération." }, { status: 400 });
   }
 
-  const job = await prisma.generationJob.create({ data: {
-    userId: session.user.id, prompt, requestedModel: model, providerKey: "dreamina",
+  const { job } = await createPricedGeneration({
+    userId: session.user.id,
+    prompt,
+    providerKey: "dreamina",
+    modelKey: model,
     aspectRatio: body.ratio === "9:16" ? "9:16" : body.ratio === "1:1" ? "1:1" : "16:9",
-    durationSeconds: duration, status: "QUEUED"
-  }});
+    durationSeconds: duration,
+    resolution: 720P
+  });
   try {
     const response = await fetch(endpoint + "/contents/generations/tasks", {
       method: "POST",
