@@ -5,6 +5,7 @@ import { Client } from "magic-hour";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createPricedGeneration } from "@/lib/billing/generation";
+import { releaseGenerationCredits } from "@/lib/billing/credits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -82,6 +83,7 @@ export async function POST(request: Request) {
     }, { status: 202 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Erreur Magic Hour inconnue.";
+    if (job) await releaseGenerationCredits(job.id, "Échec de la demande Magic Hour.");
     if (job) await prisma.generationJob.update({
       where: { id: job.id },
       data: { status: "FAILED", errorCode: "MAGIC_HOUR_ERROR", errorMessage: message, completedAt: new Date() }
