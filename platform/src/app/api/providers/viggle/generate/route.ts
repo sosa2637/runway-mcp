@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     modelKey: "viggle-h3",
     aspectRatio: "16:9",
     durationSeconds: duration,
-    resolution: 720P
+    resolution: "720P"
   });
   try {
     const form = new FormData();
