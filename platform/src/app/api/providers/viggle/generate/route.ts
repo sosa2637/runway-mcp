@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createPricedGeneration } from "@/lib/billing/generation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,10 +25,15 @@ export async function POST(request: Request) {
   }
   if (body.confirmCredits !== true) return NextResponse.json({ error: "Confirmez explicitement la facturation Viggle avant de continuer." }, { status: 400 });
 
-  const job = await prisma.generationJob.create({ data: {
-    userId: session.user.id, prompt, requestedModel: "viggle-h3", providerKey: "viggle",
-    aspectRatio: "16:9", durationSeconds: duration, status: "QUEUED"
-  }});
+  const { job } = await createPricedGeneration({
+    userId: session.user.id,
+    prompt,
+    providerKey: "viggle",
+    modelKey: "viggle-h3",
+    aspectRatio: "16:9",
+    durationSeconds: duration,
+    resolution: 720P
+  });
   try {
     const form = new FormData();
     form.set("prompt", prompt);
