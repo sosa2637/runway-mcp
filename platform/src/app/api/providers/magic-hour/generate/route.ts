@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Client } from "magic-hour";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { createPricedGeneration } from "@/lib/billing/generation";
+import { createPricedGeneration, GenerationPricingError } from "@/lib/billing/generation";
 import { releaseGenerationCredits } from "@/lib/billing/credits";
 
 export const runtime = "nodejs";
@@ -82,6 +82,10 @@ export async function POST(request: Request) {
       remainingCreditsEstimate: balance - cost
     }, { status: 202 });
   } catch (error) {
+    if (error instanceof GenerationPricingError) {
+      const status = error.code === "INSUFFICIENT_CREDITS" ? 402 : 503;
+      return NextResponse.json({ error: error.message, code: error.code }, { status });
+    }
     const message = error instanceof Error ? error.message : "Erreur Magic Hour inconnue.";
     if (job) await releaseGenerationCredits(job.id, "Échec de la demande Magic Hour.");
     if (job) await prisma.generationJob.update({
