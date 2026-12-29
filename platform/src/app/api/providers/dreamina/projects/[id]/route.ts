@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { put } from "@vercel/blob";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { captureGenerationCredits, releaseGenerationCredits } from "@/lib/billing/credits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +29,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     if (!response.ok) throw new Error(data?.error?.message || "Impossible de consulter la tâche BytePlus.");
     const status = String(data.status || "").toLowerCase();
     if (status === "succeeded") {
+      await captureGenerationCredits(job.id);
       const videoUrl = data.content?.video_url;
       if (typeof videoUrl !== "string") throw new Error("La tâche est terminée mais aucun MP4 n'a été retourné.");
       const remote = await fetch(videoUrl, { cache: "no-store", signal: AbortSignal.timeout(90000) });
@@ -41,6 +43,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       return NextResponse.json({ generation: { id: updated.id, status: updated.status, outputUrl: "/api/media/" + encodeURIComponent(blob.pathname) } });
     }
     if (["failed", "cancelled", "expired"].includes(status)) {
+      await releaseGenerationCredits(job.id, "La génération fournisseur a échoué ou a été annulée.");
       const updated = await prisma.generationJob.update({ where: { id: job.id }, data: {
         status: status === "cancelled" ? "CANCELLED" : "FAILED",
         errorCode: "BYTEPLUS_" + status.toUpperCase(), errorMessage: data.error?.message || "La génération Seedance a échoué.",
